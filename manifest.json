@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "zernel.translate",
+  "name": "Translate",
+  "version": "1.0.0",
+  "author": "Zernel",
+  "license": "MIT",
+  "description": "Bob-style Chinese/English translation popup backed by any OpenAI-compatible API.",
+  "kinds": [
+    "overlay",
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "overlay": "Popup.qml",
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Translate",
+    "description": "Quick Chinese/English translation (ALT + Z)",
+    "category": "Productivity",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
