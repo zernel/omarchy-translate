@@ -14,7 +14,10 @@ key.
 - **ALT + Z** opens an empty translation window; paste and press `Enter`.
 - **ALT + SHIFT + Z** translates the current selection immediately.
 - **Auto direction**: Chinese input goes to English, anything else goes to
-  Chinese. A button in the header pins the direction.
+  Chinese. A button in the header fixes the direction.
+- **Pin**: the 固定 button keeps the window on screen after it loses focus.
+  Clicks outside the card go to the windows beneath, so you can keep a
+  translation beside your work. Press it again, `Esc`, or the shortcut to close.
 - **Bar icon**: left click opens the empty window, right click opens settings.
 - **OpenAI-compatible**: base URL, API key, model, temperature and extra
   instructions are configurable. Works with OpenAI, DeepSeek, Ollama, LM Studio
@@ -51,6 +54,7 @@ move it with `omarchy bar move zernel.translate --section right`.
 | `Shift + Enter` | New line in the input box |
 | `Ctrl + Enter` | Copy the translation |
 | `Esc` | Close, or return from settings |
+| 固定 (pin) button | Keep the window open while you use other windows |
 | Bar left click | Open an empty window |
 | Bar right click | Open settings |
 

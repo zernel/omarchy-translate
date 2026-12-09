@@ -17,6 +17,9 @@ Item {
   property var shell: null
   property var manifest: null
   property bool opened: false
+  // Pinned: the card stays on screen, ignores clicks outside it and lets other
+  // windows take the keyboard focus.
+  property bool pinned: false
 
   readonly property string pluginDir: manifest && manifest.__sourceDir
     ? String(manifest.__sourceDir)
@@ -54,8 +57,8 @@ Item {
   readonly property color fieldFill: Style.controlFill(false, false, foreground, accent)
   readonly property string fontFamily: Style.font.menuFamily
   readonly property var cardBorder: Border.surfaceSpec("menu", "border", borderColor, Math.max(1, Style.space(2)))
-  readonly property int cardWidth: Math.min(Style.space(720), panel.width - Style.gapsOut * 2)
-  readonly property int cardHeight: Math.min(Style.space(580), panel.height - Style.gapsOut * 2)
+  readonly property int cardWidth: Math.min(Style.space(page === "settings" ? 600 : 520), panel.width - Style.gapsOut * 2)
+  readonly property int cardHeight: Math.min(Style.space(page === "settings" ? 470 : 410), panel.height - Style.gapsOut * 2)
   readonly property real contentMargin: Style.spacing.panelPadding
 
   // "auto" means: Chinese input goes to English, anything else goes to Chinese.
@@ -80,6 +83,7 @@ Item {
     try { payload = JSON.parse(String(payloadJson || "{}")) } catch (e) { payload = ({}) }
 
     opened = true
+    pinned = payload.pinned === true
     page = "translate"
     resultText = ""
     errorText = ""
@@ -117,14 +121,21 @@ Item {
 
   function close() {
     opened = false
+    pinned = false
     requestSeq += 1
   }
 
   function dismiss() {
     opened = false
+    pinned = false
     requestSeq += 1
     if (shell && typeof shell.hide === "function")
       shell.hide(manifest && manifest.id ? manifest.id : "zernel.translate")
+  }
+
+  function togglePinned() {
+    pinned = !pinned
+    if (!pinned) focusInput()
   }
 
   function focusInput() {
@@ -390,15 +401,25 @@ Item {
   OverlayWindow {
     id: panel
     shown: root.opened
+    // Pinned behaves like a sticky note: no scrim, and only the card is
+    // clickable so the rest of the desktop keeps working.
+    shownKeyboardFocus: root.pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
     WlrLayershell.namespace: "omarchy-translate"
+
+    mask: root.pinned ? pinnedRegion : null
+    Region {
+      id: pinnedRegion
+      item: card
+    }
 
     Rectangle {
       anchors.fill: parent
-      color: root.scrim
+      color: root.pinned ? "transparent" : root.scrim
     }
 
     MouseArea {
       anchors.fill: parent
+      enabled: !root.pinned
       onClicked: root.dismiss()
     }
 
@@ -456,6 +477,17 @@ Item {
           Item { Layout.fillWidth: true }
 
           Button {
+            text: root.pinned ? "已固定" : "固定"
+            bordered: true
+            selected: root.pinned
+            fontSize: Style.font.caption
+            tooltipText: root.pinned
+              ? "取消固定：窗口恢复为点击外部关闭"
+              : "固定窗口：切换焦点后仍然保留，可以边看边操作其他窗口"
+            onClicked: root.togglePinned()
+          }
+
+          Button {
             text: root.directionLabel
             bordered: true
             fontSize: Style.font.caption
@@ -474,7 +506,7 @@ Item {
 
         BorderSurface {
           Layout.fillWidth: true
-          Layout.preferredHeight: Style.space(148)
+          Layout.preferredHeight: Style.space(112)
           color: root.fieldFill
           borderSpec: Border.controlSpec("normal", root.foreground, root.accent)
           radius: Style.cornerRadius
