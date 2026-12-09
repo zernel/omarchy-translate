@@ -39,6 +39,14 @@ read_cfg() {
 
 base="$(read_cfg baseUrl)"
 [[ -n $base ]] || base="https://api.openai.com/v1"
+# The key and the selected text travel with this request; plain HTTP is only
+# acceptable to a loopback service.
+lower_base="${base,,}"
+if [[ $lower_base != https://* ]]; then
+  if [[ ! $lower_base =~ ^http://(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:[0-9]+)?(/|$) ]]; then
+    fail "远程接口必须使用 https://；本地服务可以用 http://。"
+  fi
+fi
 api_key="$(read_cfg apiKey)"
 model="$(read_cfg model)"
 [[ -n $model ]] || model="gpt-4o-mini"
@@ -76,20 +84,24 @@ esac
 
 build_body() {
   if [[ $1 == with-temperature ]]; then
-    jq -cn --arg m "$model" --arg s "$system" --arg t "$text" --argjson temp "$temperature" \
+    jq -cn --arg m "$model" --rawfile s "$work_dir/system" --rawfile t "$work_dir/text" --argjson temp "$temperature" \
       '{model:$m,messages:[{role:"system",content:$s},{role:"user",content:$t}],temperature:$temp,stream:false}'
   else
-    jq -cn --arg m "$model" --arg s "$system" --arg t "$text" \
+    jq -cn --arg m "$model" --rawfile s "$work_dir/system" --rawfile t "$work_dir/text" \
       '{model:$m,messages:[{role:"system",content:$s},{role:"user",content:$t}],stream:false}'
   fi
 }
 
-# Keep the prompt text and the API key out of the process list: curl reads the
+# Keep the prompt text and the API key out of the process list: jq reads the
+# system prompt and the source text from owner-only files, and curl reads the
 # body and the Authorization header from owner-only files.
 umask 077
 runtime_dir="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}"
 work_dir="$(mktemp -d "$runtime_dir/zernel-translate.XXXXXX")" || fail "无法创建临时目录。"
 trap 'rm -rf "$work_dir"' EXIT
+
+printf '%s' "$system" >"$work_dir/system" || fail "无法写入临时文件。"
+printf '%s' "$text" >"$work_dir/text" || fail "无法写入临时文件。"
 
 if [[ -n $temperature ]]; then
   if ! build_body with-temperature >"$work_dir/body" 2>/dev/null; then

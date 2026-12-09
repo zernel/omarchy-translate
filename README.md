@@ -103,10 +103,12 @@ Chinese OCR needs the `tesseract-data-chi_sim` data package and
 ## Privacy and security
 
 - The text you translate is sent only to the base URL in your configuration,
-  authenticated with your key.
+  authenticated with your key. Remote endpoints must use `https://`; plain
+  `http://` is accepted only for loopback services (localhost, 127.0.0.1, ::1).
 - The key is stored unencrypted in `~/.config/omarchy/translate.json` with
-  `600` permissions. It is handed to `curl` through an owner-only temporary
-  file rather than the process list.
+  `600` permissions. The key, the source text, and the prompt are handed to
+  `curl` and `jq` through owner-only temporary files, never as process
+  arguments.
 - Like every Omarchy shell plugin, this runs unsandboxed inside
   `omarchy-shell`. Review the source before installing.
 

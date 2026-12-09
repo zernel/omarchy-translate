@@ -146,6 +146,12 @@ Item {
     return /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:|\/|$)/i.test(String(url || ""))
   }
 
+  // The key and the text under translation travel with the request, so remote
+  // endpoints must be HTTPS. Loopback services may use plain HTTP.
+  function isSecureRemoteUrl(url) {
+    return /^https:\/\//i.test(String(url || "")) || isLocalUrl(url)
+  }
+
   // ------------------------------------------------------------------ config
 
   function normalizeConfig(raw) {
@@ -206,6 +212,10 @@ Item {
       settingsError = "接口地址必须以 http:// 或 https:// 开头"
       return
     }
+    if (!isSecureRemoteUrl(baseUrl)) {
+      settingsError = "远程接口必须使用 https://；本地服务可以用 http://"
+      return
+    }
     if (draftModel.trim().length === 0) {
       settingsError = "模型名不能为空"
       return
@@ -246,6 +256,11 @@ Item {
     if (!configLoaded) {
       pendingTranslate = true
       loadConfig()
+      return
+    }
+    if (!isSecureRemoteUrl(config.baseUrl)) {
+      openSettings()
+      settingsError = "远程接口必须使用 https://；本地服务可以用 http://"
       return
     }
     if (config.apiKey.length === 0 && !isLocalUrl(config.baseUrl)) {
@@ -638,7 +653,7 @@ Item {
 
         Text {
           Layout.fillWidth: true
-          text: "兼容 OpenAI 的接口，会自动拼接 /chat/completions。密钥只保存在本机 " + root.configPath + "（权限 600）。留空密钥可用于本地服务。"
+          text: "兼容 OpenAI 的接口，会自动拼接 /chat/completions。密钥只保存在本机 " + root.configPath + "（权限 600）。留空密钥可用于本地服务；远程地址必须使用 https://，本地服务可以用 http://。"
           textFormat: Text.PlainText
           wrapMode: Text.WordWrap
           color: root.dim
